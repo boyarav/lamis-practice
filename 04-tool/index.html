@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Калькулятор рабочих дней — 2027</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f3f5f4; --card: #ffffff; --text: #1b2623; --muted: #55625e;
+    --line: #8a9893; --accent: #17614f; --on-accent: #ffffff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #131917; --card: #1c2422; --text: #e8eeec; --muted: #a3b0ac;
+      --line: #6b7974; --accent: #7fd0b9; --on-accent: #10201b;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; padding: 24px 16px;
+    display: flex; flex-direction: column; align-items: center;
+    background: var(--bg); color: var(--text);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main {
+    width: 100%; max-width: 480px; margin: auto 0; padding: 28px 24px;
+    background: var(--card); border-radius: 12px;
+  }
+  h1 { margin: 0 0 8px; font-size: 1.6rem; line-height: 1.2; }
+  p { margin: 0 0 24px; color: var(--muted); }
+  .dates { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; }
+  label { display: block; margin-bottom: 4px; font-weight: 600; }
+  input, button { width: 100%; min-height: 46px; border-radius: 8px; font: inherit; }
+  input { padding: 8px 12px; border: 1px solid var(--line); background: var(--card); color: var(--text); }
+  button { margin-top: 20px; border: 0; background: var(--accent); color: var(--on-accent); font-weight: 600; cursor: pointer; }
+  button:hover { filter: brightness(1.1); }
+  input:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  #result { min-height: 2.6em; margin-top: 20px; font-size: 1.5rem; font-weight: 700; line-height: 1.3; text-align: center; }
+  footer { padding-top: 24px; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Рабочие дни в 2027 году</h1>
+  <p>Выберите даты начала и окончания. Обе входят в подсчёт.</p>
+  <div class="dates">
+    <div>
+      <label for="start">Дата начала</label>
+      <input id="start" type="date">
+    </div>
+    <div>
+      <label for="end">Дата окончания</label>
+      <input id="end" type="date">
+    </div>
+  </div>
+  <button id="calc" type="button">Посчитать</button>
+  <div id="result" role="status"></div>
+</main>
+<footer>Вариант 7CE4</footer>
+<script>
+  // Учебный календарь 2027 года из задания (не настоящий)
+  const HOLIDAYS = [
+    "2027-01-01", "2027-03-08", "2027-03-10", "2027-03-21", "2027-05-09",
+    "2027-05-17", "2027-09-01", "2027-10-01", "2027-12-08"
+  ];
+  const MOVED_DAYS_OFF = ["2027-03-11", "2027-03-22", "2027-05-10", "2027-09-02", "2027-12-09"];
+  const WORKING_SATURDAYS = ["2027-03-20", "2027-09-11", "2027-12-04"];
+  const COMPANY_DAYS_OFF = [
+    "2027-09-13", // Выездной день команды
+    "2027-10-12", // Переезд офиса
+    "2027-11-05"  // День благодарности клиентам
+  ];
+
+  const DAYS_OFF = new Set([...HOLIDAYS, ...MOVED_DAYS_OFF, ...COMPANY_DAYS_OFF]);
+  const WORKING = new Set(WORKING_SATURDAYS);
+  const DAY_MS = 24 * 60 * 60 * 1000;
+
+  function toUtc(iso) {
+    const [year, month, day] = iso.split("-").map(Number);
+    return Date.UTC(year, month - 1, day);
+  }
+
+  function isWorkday(time) {
+    const date = new Date(time);
+    const iso = date.toISOString().slice(0, 10);
+    if (DAYS_OFF.has(iso)) return false;
+    if (WORKING.has(iso)) return true;
+    const weekday = date.getUTCDay(); // 0 — воскресенье, 6 — суббота
+    return weekday !== 0 && weekday !== 6;
+  }
+
+  function calculate(start, end) {
+    // Незаполненная дата тоже не относится к 2027 году
+    if (!start.startsWith("2027-") || !end.startsWith("2027-")) {
+      return "Даты должны быть в пределах 2027 года";
+    }
+    const from = toUtc(start);
+    const to = toUtc(end);
+    if (to < from) return "Дата окончания раньше даты начала";
+    let count = 0;
+    for (let time = from; time <= to; time += DAY_MS) {
+      if (isWorkday(time)) count++;
+    }
+    return String(count);
+  }
+
+  document.getElementById("calc").addEventListener("click", () => {
+    document.getElementById("result").textContent = calculate(
+      document.getElementById("start").value,
+      document.getElementById("end").value
+    );
+  });
+</script>
+</body>
+</html>
